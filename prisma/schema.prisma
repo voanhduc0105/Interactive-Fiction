@@ -1,0 +1,17 @@
+// Page 54 of the document
+datasource db {
+    provider = "sqlite"
+}
+
+generator client {
+    provider = "prisma-client-js"
+}
+
+// Story should have: ID, title, author, summary, published
+model Story {
+    id          Int         @id @default(autoincrement())
+    title       String  
+    author      String
+    summary     String      @default("")
+    published   Boolean      @default(false)
+}
