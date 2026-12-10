@@ -23,7 +23,10 @@ model Story {
 model Scene {
     id              Int         @id @default(autoincrement())
     storyId         Int
-    storyContent    Story       @relation("StoryScene", fields:[storyId], references: [id], onDelete: Cascade)
+    title           String
+    body            String      @default("")
+    isEnding        Boolean     @default(false)
+    story           Story       @relation("StoryScene", fields:[storyId], references: [id], onDelete: Cascade)
     storyStart      Story[]     @relation("StoryStart")
     choices         Choice[]    @relation("OrigScene")
     incomingChoices Choice[]    @relation("IncomingScene")
@@ -31,6 +34,7 @@ model Scene {
 
 model Choice {
     id              Int         @id @default(autoincrement())
+    label           String
     fromSceneId     Int
     toSceneId       Int
     fromScene       Scene       @relation("OrigScene", fields:[fromSceneId], references: [id], onDelete: Cascade)
