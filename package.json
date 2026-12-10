@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "setup": "prisma generate && prisma migrade dev",
+    "setup": "prisma generate && prisma migrate dev",
     "start": "node server.js",
     "prepare": "husky"
   },

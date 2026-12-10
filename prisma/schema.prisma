@@ -8,10 +8,31 @@ generator client {
 }
 
 // Story should have: ID, title, author, summary, published
+// Relation can be seen in pg55
 model Story {
-    id          Int         @id @default(autoincrement())
-    title       String  
-    author      String
-    summary     String      @default("")
-    published   Boolean      @default(false)
+    id              Int         @id @default(autoincrement())
+    title           String  
+    author          String
+    summary         String      @default("")
+    published       Boolean     @default(false)
+    scenes          Scene[]     @relation("StoryScene")
+    startSceneId    Int?
+    startScene      Scene?      @relation("StoryStart", fields: [startSceneId], references: [id], onDelete: SetNull)
+}
+
+model Scene {
+    id              Int         @id @default(autoincrement())
+    storyId         Int
+    storyContent    Story       @relation("StoryScene", fields:[storyId], references: [id], onDelete: Cascade)
+    storyStart      Story[]     @relation("StoryStart")
+    choices         Choice[]    @relation("OrigScene")
+    incomingChoices Choice[]    @relation("IncomingScene")
+}
+
+model Choice {
+    id              Int         @id @default(autoincrement())
+    fromSceneId     Int
+    toSceneId       Int
+    fromScene       Scene       @relation("OrigScene", fields:[fromSceneId], references: [id], onDelete: Cascade)
+    toScene         Scene       @relation("IncomingScene", fields:[toSceneId], references: [id], onDelete: Cascade)
 }
