@@ -1,5 +1,6 @@
 // Pg 65 + 49
 import express from "express";
+import {prisma} from "./db.js"
 
 const app = express();
 
@@ -18,11 +19,11 @@ app.get("/api/stories", async (req, res, next) => {
   }
 });
 
-app.use((req, res) => {
+app.use((error, req, res) => {
     res.status(404).json({ error: `no route for ${req.method} ${req.path}` });
 });
 
-app.use((error, req, res, next) => {
+app.use((error, res) => {
     console.error(error.message);
     res.status(500).json({ error: "internal server error" });
 });
