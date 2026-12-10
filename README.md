@@ -1,11 +1,52 @@
-# Workflow doccumentation
-    - December 1st: Initializes project. Featuring:
-        + Initial server setup
-        + Rough Story Model, migration
-        + Husky and commitlint because you BETTER commit normal
+# Interactive Fiction
 
-# Choice to use startSceneId or isStart
-From the documentation, it is better to implement startSceneId instead of isStart. Even though simpler, isStart makes the database structure loose, and can unintentionally cause problems by allowing more than two start scenes. startSceneId is harder but it makes the logic tighter, so we do not have to mind it once we implement it correctly at first.
+A small interactive-fiction application built with Node.js, Express, Prisma, and SQLite.
 
-# Migration
-    
+## Requirements
+
+- Node.js and npm
+
+## Setup
+
+1. Clone the repository and open its directory:
+
+   ```sh
+   git clone <repository-url>
+   cd Interactive-Fiction
+   ```
+
+2. Install the dependencies:
+
+   ```sh
+   npm install
+   ```
+
+3. Generate the Prisma client and apply the database migrations:
+
+   ```sh
+   npm run setup
+   ```
+
+   The default SQLite database is created at `prisma/dev.db`. This local database is ignored by Git.
+
+## Run the application
+
+Start the server:
+
+```sh
+npm start
+```
+
+Open [http://localhost:3000](http://localhost:3000) for the application. The stories API is available at [http://localhost:3000/api/stories](http://localhost:3000/api/stories).
+
+## Database development
+
+The Prisma schema is in `prisma/schema.prisma`, and committed migrations are in `prisma/migrations/`. After changing the schema, create and apply a migration with:
+
+```sh
+npx prisma migrate dev --name describe-your-change
+```
+
+## Tests
+
+Tests are not configured yet; the current `npm test` script is a placeholder.
