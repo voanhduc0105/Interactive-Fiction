@@ -19,6 +19,30 @@ app.get("/api/stories", async (req, res, next) => {
   }
 });
 
+app.post("/api/stories", async (req, res, next) => {
+  try {
+    const { title, author, summary } = req.body;
+    if (typeof title !== "string" || title.trim() === ""){
+      return res.status(400).json({ error: "title is required" })
+    };
+
+    if (typeof author !== "string" || author.trim() === ""){
+      return res.status(400).json({ error: "author is required" })
+    }
+    const story = await prisma.story.create({
+      data: {
+        title: title,
+        author: author,
+        summary: summary
+      }
+    });
+    res.status(201).json(story);
+
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.use((error, req, res) => {
     res.status(404).json({ error: `no route for ${req.method} ${req.path}` });
 });
