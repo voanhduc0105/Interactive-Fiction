@@ -21,11 +21,8 @@ form.addEventListener("submit", async (event) => {
     };
 
     form.reset();
-    loadStories();
 
   } catch (err) {
     statusEl.textContent = `Could not create stories: ${err.message}`
   }
 });
-
-loadStories();
