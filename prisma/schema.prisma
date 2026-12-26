@@ -10,33 +10,43 @@ generator client {
 // Story should have: ID, title, author, summary, published
 // Relation can be seen in pg55
 model Story {
-    id              Int         @id @default(autoincrement())
+    id              Int             @id @default(autoincrement())
     title           String  
     author          String
-    summary         String      @default("")
-    published       Boolean     @default(false)
-    scenes          Scene[]     @relation("StoryScene")
+    summary         String          @default("")
+    published       Boolean         @default(false)
+    scenes          Scene[]         @relation("StoryScene")
     startSceneId    Int?
-    startScene      Scene?      @relation("StoryStart", fields: [startSceneId], references: [id], onDelete: SetNull)
+    startScene      Scene?          @relation("StoryStart", fields: [startSceneId], references: [id], onDelete: SetNull)
+    plays           Playthrough[]   @relation("StoryPlays")
 }
 
 model Scene {
-    id              Int         @id @default(autoincrement())
+    id              Int             @id @default(autoincrement())
     storyId         Int
     title           String
-    body            String      @default("")
-    isEnding        Boolean     @default(false)
-    story           Story       @relation("StoryScene", fields:[storyId], references: [id], onDelete: Cascade)
-    storyStart      Story[]     @relation("StoryStart")
-    choices         Choice[]    @relation("OrigScene")
-    incomingChoices Choice[]    @relation("IncomingScene")
+    body            String          @default("")
+    isEnding        Boolean         @default(false)
+    story           Story           @relation("StoryScene", fields:[storyId], references: [id], onDelete: Cascade)
+    storyStart      Story[]         @relation("StoryStart")
+    choices         Choice[]        @relation("OrigScene")
+    incomingChoices Choice[]        @relation("IncomingScene")
+    plays           Playthrough[]   @relation("ScenePlays")
 }
 
 model Choice {
-    id              Int         @id @default(autoincrement())
+    id              Int             @id @default(autoincrement())
     label           String
     fromSceneId     Int
     toSceneId       Int
-    fromScene       Scene       @relation("OrigScene", fields:[fromSceneId], references: [id], onDelete: Cascade)
-    toScene         Scene       @relation("IncomingScene", fields:[toSceneId], references: [id], onDelete: Cascade)
+    fromScene       Scene           @relation("OrigScene", fields:[fromSceneId], references: [id], onDelete: Cascade)
+    toScene         Scene           @relation("IncomingScene", fields:[toSceneId], references: [id], onDelete: Cascade)
+}
+
+model Playthrough {
+    id              Int             @id @default(autoincrement())
+    storyId         Int
+    currentSceneId  Int
+    story           Story           @relation("StoryPlays", fields: [storyId], references: [id], onDelete: Cascade)
+    currentScene    Scene           @relation("ScenePlays", fields: [currentSceneId], references: [id], onDelete: Cascade)
 }

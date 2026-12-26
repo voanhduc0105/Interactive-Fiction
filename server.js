@@ -1,6 +1,8 @@
 // BASIC IMPORT
 import express from "express";
 import {prisma} from "./db.js"
+import { findGraphProblems } from "./graph.js";
+import { fileURLToPath } from "node:url"; 
 
 const app = express();
 
@@ -12,13 +14,35 @@ function parseId(value) {
 app.use(express.json())
 app.use(express.static("public"));
 
-
-// returns whatever we fetch from the Story as JSON.
-// If failed, error it.
+// Get all stories. With pagination duh
+// cant have you scroll endlessly for this
 app.get("/api/stories", async (req, res, next) => {
   try {
-    const stories = await prisma.story.findMany();
-    res.json(stories);
+    const MAX_PER_PAGE = 50;
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const perPage = Math.min(
+      MAX_PER_PAGE,
+      Math.max(1, Number.parseInt(req.query.perPage, 10) || 10)
+    );
+
+    const where = {};
+    if (req.query.published === "true") where.published = true;
+    if (req.query.published === "false") where.published = false;
+    if (typeof req.query.q === "string" && req.query.q.trim() !== "") {
+      where.title = { contains: req.query.q.trim() };
+    }
+
+    const [items, total] = await Promise.all([
+      prisma.story.findMany({
+        where,
+        skip: (page - 1) * perPage,
+        take: perPage,
+        orderBy: { id: "asc" },
+      }),
+      prisma.story.count({ where }),
+    ]);
+
+    res.json({ items, page, perPage, total, totalPages: Math.ceil(total / perPage) });
   } catch (err) {
     next(err);
   }
@@ -36,12 +60,12 @@ app.post("/api/stories", async (req, res, next) => {
     if (typeof author !== "string" || author.trim() === ""){
       return res.status(400).json({ error: "author is required" })
     }
+    if (summary !== undefined && typeof summary !== "string") {
+      return res.status(400).json({ error: "summary must be a string" });
+    }
+
     const story = await prisma.story.create({
-      data: {
-        title: title,
-        author: author,
-        summary: summary
-      }
+      data: { title: title.trim(), author: author.trim(), summary },
     });
     res.status(201).json(story);
 
@@ -312,6 +336,143 @@ app.delete("/api/choices/:id", async (req, res, next) => {
   }
 });
 
+// PLAYGROUND 
+
+async function playState(id) {
+  const play = await prisma.playthrough.findUnique({
+    where: { id },
+    include: {
+      currentScene: {
+        include: { choices: { select: { id: true, label: true } } },
+      },
+    },
+  });
+  if (!play) return null;
+
+  const { currentScene } = play;
+  return {
+    id: play.id,
+    storyId: play.storyId,
+    scene: {
+      id: currentScene.id,
+      title: currentScene.title,
+      body: currentScene.body,
+      isEnding: currentScene.isEnding,
+    },
+    choices: currentScene.choices,
+  };
+}
+
+app.post("/api/plays", async (req, res, next) => {
+  try {
+    const { storyId } = req.body;
+    if (!Number.isInteger(storyId)) {
+      return res.status(400).json({ error: "storyId must be a number!" });
+    }
+
+    const story = await prisma.story.findUnique({ where: { id: storyId } });
+    if (!story) return res.status(404).json({ error: "story not found" });
+
+    if (story.startSceneId === null) {
+      return res.status(409).json({ error: "this story has no start scene. did you forgot to make one?" });
+    }
+
+    const play = await prisma.playthrough.create({
+      data: { storyId, currentSceneId: story.startSceneId },
+    });
+    res.status(201).json(await playState(play.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get("/api/plays/:id", async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (id === null) return res.status(400).json({ error: "id must be a number!" });
+
+    const state = await playState(id);
+    if (!state) return res.status(404).json({ error: "playthrough not found" });
+    res.json(state);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Also appearantly I need rule 2 where the server
+// Decides if a move is legal
+app.post("/api/plays/:id/choices", async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (id === null) return res.status(400).json({ error: "id must be a number!" });
+
+    const { choiceId } = req.body;
+    if (!Number.isInteger(choiceId)) {
+      return res.status(400).json({ error: "choiceId must be a number!" });
+    }
+
+    const play = await prisma.playthrough.findUnique({ where: { id } });
+    if (!play) return res.status(404).json({ error: "playthrough not found" });
+
+    const choice = await prisma.choice.findUnique({ where: { id: choiceId } });
+    if (!choice) return res.status(404).json({ error: "choice not found" });
+
+    if (choice.fromSceneId !== play.currentSceneId) {
+      return res.status(409).json({ error: "this choice does not leave the current scene" });
+    }
+
+    await prisma.playthrough.update({
+      where: { id },
+      data: { currentSceneId: choice.toSceneId },
+    });
+    res.json(await playState(id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// also rule 3 states that story cannot be published if graph
+// is broken. so this ensures it cannot be published.
+app.post("/api/stories/:id/publish", async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (id === null) return res.status(400).json({ error: "id must be a number!" });
+
+    const story = await prisma.story.findUnique({
+      where: { id },
+      include: { scenes: { include: { choices: true } } },
+    });
+    if (!story) return res.status(404).json({ error: "story not found" });
+
+    // start seen must exist
+    if (story.startSceneId === null) {
+      return res.status(409).json({
+        error: "this story cannot be published",
+        details: { startScene: "no start scene is set! please set a start scene!" },
+      });
+    }
+
+    // able to walk from start. 
+    // I use bfs here
+    const { unreachable, deadEnds } = findGraphProblems(story.scenes, story.startSceneId);
+
+    if (unreachable.length > 0 || deadEnds.length > 0) {
+      return res.status(409).json({
+        error: "this story cannot be published",
+        details: { unreachable, deadEnds },
+      });
+    }
+
+    const published = await prisma.story.update({
+      where: { id },
+      data: { published: true },
+    });
+    res.json(published);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ERROR HANDLING
 
 app.use((req, res) => {
@@ -319,6 +480,7 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed") return res.status(400).json({ error: "invalid JSON body" });
   if (err.code === "P2025") return res.status(404).json({ error: "not found" });
   if (err.code === "P2002") return res.status(409).json({ error: "already exists" });
 
@@ -326,6 +488,14 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "internal server error" });
 });
 
-app.listen(3000, () => {
+export default app;
+// ok so the line above is just for testing.
+// this lets another file do import app
+
+// makes sure this only listens when we say npm start.
+// tests cant listen
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  app.listen(3000, () => {
     console.log("listening on http://localhost:3000");
-})
+  });
+}
