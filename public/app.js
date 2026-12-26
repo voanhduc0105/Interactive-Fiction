@@ -9,8 +9,8 @@ async function loadStories() {
     const res = await fetch("/api/stories");
     if (!res.ok) throw new Error(`server answered ${res.status}`);
 
-    const stories = await res.json();
-    renderStories(stories);
+    const { items } = await res.json();
+    renderStories(items);
     statusEl.textContent = "";
   } catch (err) {
     statusEl.textContent = `Could not load stories: ${err.message}`
@@ -27,7 +27,17 @@ function renderStories(stories) {
   
   const items = stories.map((story) => {
     const li = document.createElement("li");
-    li.textContent = `${story.title} by ${story.author}`;
+    li.textContent = `${story.title} by ${story.author} `;
+
+    const play = document.createElement("a");
+    play.href = `/play.html?id=${story.id}`;
+    play.textContent = "Play";
+
+    const edit = document.createElement("a");
+    edit.href = `/editor.html?id=${story.id}`;
+    edit.textContent = "Edit";
+
+    li.append(play, " ", edit);
     return li
   });
 

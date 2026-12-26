@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Story editor</title>
+</head>
+<body>
+  <p><a href="/">&larr; Back to stories</a></p>
+  <p id="status" aria-live="polite"></p>
+
+  <main id="editor" hidden>
+    <h1>Edit story <small id="badge"></small></h1>
+
+    <form id="story-form">
+      <p><label>Title <input name="title" required></label></p>
+      <p><label>Author <input name="author" required></label></p>
+      <p><label>Summary <input name="summary"></label></p>
+      <p><label>Start scene <select name="startSceneId"></select></label></p>
+      <button type="submit">Save</button>
+    </form>
+
+    <h2>Scenes</h2>
+    <ul id="scene-list"></ul>
+    <form id="scene-form">
+      <input name="title" placeholder="New scene title" required>
+      <button type="submit">Add scene</button>
+    </form>
+
+    <h2>Publish</h2>
+    <button id="publish" type="button">Publish</button>
+    <div id="publish-result" aria-live="polite"></div>
+    <p><a id="play-link">Play this story</a></p>
+  </main>
+
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

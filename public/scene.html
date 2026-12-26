@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scene editor</title>
+</head>
+<body>
+  <p><a id="back" href="/">&larr; Back to story</a></p>
+  <p id="status" aria-live="polite"></p>
+
+  <main id="editor" hidden>
+    <h1>Edit scene</h1>
+
+    <form id="scene-form">
+      <p><label>Title <input name="title" required></label></p>
+      <p><label>Text <textarea name="body" rows="6" cols="50"></textarea></label></p>
+      <p><label><input type="checkbox" name="isEnding"> This scene is an ending</label></p>
+      <button type="submit">Save</button>
+    </form>
+
+    <h2>Choices leaving this scene</h2>
+    <ul id="choice-list"></ul>
+
+    <form id="choice-form">
+      <input name="label" placeholder="Button text" required>
+      <select name="toSceneId" required></select>
+      <button type="submit">Add choice</button>
+    </form>
+  </main>
+
+  <script type="module" src="scene.js"></script>
+</body>
+</html>
