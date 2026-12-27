@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Play</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <p><a href="/">&larr; Back to stories</a></p>
@@ -11,9 +12,14 @@
   <p id="status" aria-live="polite"></p>
 
   <main id="scene" hidden>
-    <h1 id="scene-title"></h1>
-    <p id="scene-body"></p>
-    <p id="ending" hidden><strong>The end.</strong></p>
+    <div id="picture" aria-hidden="true"></div>
+
+    <div id="text-box">
+      <h1 id="scene-title"></h1>
+      <p id="scene-body"></p>
+      <p id="ending" hidden><strong>The end.</strong></p>
+    </div>
+
     <div id="choices"></div>
   </main>
 

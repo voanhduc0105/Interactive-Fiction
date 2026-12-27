@@ -10,6 +10,17 @@ function parseId(value) {
   const id = Number(value);
   return Number.isInteger(id) ? id : null;
 }
+function checkImageUrl(value) {
+  if (value === undefined || value === null || value === "") return { ok: true, value: null };
+  if (typeof value !== "string") return { ok: false };
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return { ok: false };
+    return { ok: true, value };
+  } catch {
+    return { ok: false };
+  }
+}
 
 app.use(express.json())
 app.use(express.static("public"));
@@ -177,7 +188,7 @@ app.post("/api/stories/:id/scenes", async (req, res, next) => {
     const storyId = parseId(req.params.id);
     if (storyId === null) return res.status(400).json({ error: "id must be a number!" });
 
-    const { title, body = "", isEnding = false } = req.body;
+    const { title, body = "", isEnding = false, imageUrl } = req.body;
     if (typeof title !== "string" || title.trim() === "") {
       return res.status(400).json({ error: "title is required" });
     }
@@ -187,8 +198,11 @@ app.post("/api/stories/:id/scenes", async (req, res, next) => {
     const story = await prisma.story.findUnique({ where: { id: storyId } });
     if (!story) return res.status(404).json({ error: "story not found" });
 
+    const image = checkImageUrl(imageUrl);
+    if (!image.ok) return res.status(400).json({ error: "imageUrl must be an http(s) URL" });
+
     const scene = await prisma.scene.create({
-      data: { storyId, title: title.trim(), body, isEnding },
+      data: { storyId, title: title.trim(), body, isEnding, imageUrl: image.value },
     });
     res.status(201).json(scene);
   } catch (err) {
@@ -217,7 +231,7 @@ app.patch("/api/scenes/:id", async (req, res, next) => {
     const id = parseId(req.params.id);
     if (id === null) return res.status(400).json({ error: "id must be a number!" });
 
-    const { title, body, isEnding } = req.body;
+    const { title, body, isEnding, imageUrl } = req.body;
     const data = {};
 
     if (title !== undefined) {
@@ -233,6 +247,11 @@ app.patch("/api/scenes/:id", async (req, res, next) => {
     if (isEnding !== undefined) {
       if (typeof isEnding !== "boolean") return res.status(400).json({ error: "isEnding must be a bool" });
       data.isEnding = isEnding;
+    }
+    if (imageUrl !== undefined) {
+      const image = checkImageUrl(imageUrl);
+      if (!image.ok) return res.status(400).json({ error: "imageUrl must be an http(s) URL" });
+      data.imageUrl = image.value; // null (or empty) clears it
     }
 
     const scene = await prisma.scene.update({ where: { id }, data });
@@ -358,6 +377,7 @@ async function playState(id) {
       title: currentScene.title,
       body: currentScene.body,
       isEnding: currentScene.isEnding,
+      imageUrl: currentScene.imageUrl,
     },
     choices: currentScene.choices,
   };
