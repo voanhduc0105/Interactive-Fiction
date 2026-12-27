@@ -23,6 +23,7 @@ function render(scene, siblings) {
   sceneForm.elements.title.value = scene.title;
   sceneForm.elements.body.value = scene.body;
   sceneForm.elements.isEnding.checked = scene.isEnding;
+  sceneForm.elements.imageUrl.value = scene.imageUrl ?? "";
 
   const titleOf = new Map(siblings.map((s) => [s.id, s.title]));
 
@@ -74,6 +75,7 @@ sceneForm.addEventListener("submit", async (event) => {
       title: f.title.value,
       body: f.body.value,
       isEnding: f.isEnding.checked,
+      imageUrl: f.imageUrl.value.trim() === "" ? null : f.imageUrl.value.trim(),
     });
     await load();
   } catch (err) {

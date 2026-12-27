@@ -4,6 +4,7 @@ const titleEl = document.querySelector("#scene-title");
 const bodyEl = document.querySelector("#scene-body");
 const endingEl = document.querySelector("#ending");
 const choicesEl = document.querySelector("#choices");
+const pictureEl = document.querySelector("#picture");
 
 const params = new URLSearchParams(location.search);
 let playId = params.get("play");
@@ -32,6 +33,15 @@ function render(state) {
     button.addEventListener("click", () => choose(choice.id));
     return button;
   });
+  if (state.scene.imageUrl) {
+    const img = document.createElement("img");
+    img.src = state.scene.imageUrl;
+    img.alt = "";
+    img.addEventListener("error", () => img.remove()); // broken link: show the empty box
+    pictureEl.replaceChildren(img);
+  } else {
+    pictureEl.replaceChildren();
+  }
   choicesEl.replaceChildren(...buttons);
   sceneEl.hidden = false;
 }

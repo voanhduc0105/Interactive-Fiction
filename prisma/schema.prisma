@@ -32,6 +32,7 @@ model Scene {
     choices         Choice[]        @relation("OrigScene")
     incomingChoices Choice[]        @relation("IncomingScene")
     plays           Playthrough[]   @relation("ScenePlays")
+    imageUrl        String?
 }
 
 model Choice {
